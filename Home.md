@@ -37,6 +37,9 @@ async sense ()
 planTurn ()
 {
   ...
+  // Of type Target
+  const target = Behaviors.chooseTarget(this, targets);
+  ...
   // It gets the path for to the mooks's target, retrieves the set of Points between
   // the token and nearest point along the path that is target.range distance away,
   // and moves tile-by-tile along the path.
