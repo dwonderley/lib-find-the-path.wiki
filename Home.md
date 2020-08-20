@@ -37,6 +37,8 @@ async sense ()
 planTurn ()
 {
   ...
+  const targets = this.viableTargets;
+  ...
   // Of type Target
   const target = Behaviors.chooseTarget(this, targets);
   ...
@@ -57,6 +59,23 @@ planTurn ()
   ...
 }
 ...
+get viableTargets ()
+{
+  let meleTargets = [];
+  let rangedTargets = [];
+
+  if (this.mookModel.hasMele)
+    meleTargets = this.visibleTargets.filter (e => {
+      return this.isTargetReachable (e, this.mookModel.meleRange)
+    });
+
+  if (this.mookModel.hasRanged)
+    rangedTargets = this.visibleTargets.filter (e => {
+      return this.isTargetReachable (e, this.mookModel.rangedRange)
+    });
+  ...
+}
+
 // target_ is a FVTT Token object
 isTargetReachable (target_, attackRange_)
 {
