@@ -13,46 +13,46 @@ This module is a work in progress, but I have tested it extensively. If you find
 Example:
 I am currently using this path planner in a combat automation module I am developing. Here are some code snippets on how it is achieved.
 
-`export class Mook
-{
-constructor (token_)
-{
-  ...
-  this._pathManager = new PathManager ()
-}
+> export class Mook
+> {
+> constructor (token_)
+> {
+>   ...
+>   this._pathManager = new PathManager ()
+> }
 
-async sense ()
-{
-  this.pathManager.clear ();
-  ...
-  for (let target of this.visibleTargets)
-    this.pathManager.addToken (this.token, target, this.movement);
-}
+> async sense ()
+> {
+>   this.pathManager.clear ();
+>   ...
+>   for (let target of this.visibleTargets)
+>     this.pathManager.addToken (this.token, target, this.movement);
+> }
 
-planTurn ()
-{
-  ...
-  // It gets the path for to the mooks's target, retrieves the set of Points between
-  // the token and nearest point along the path that is target.range distance away,
-  // and moves tile-by-tile along the path.
-  // (It will need to handle line of sight eventually, but it's rare enough to be todo)
-  this.pathManager.path (target.id).within (target.range).forEach (p => {
-    if (this.point.equals (p))
-      return;
+> planTurn ()
+> {
+>   ...
+>   // It gets the path for to the mooks's target, retrieves the set of Points between
+>   // the token and nearest point along the path that is target.range distance away,
+>   // and moves tile-by-tile along the path.
+>   // (It will need to handle line of sight eventually, but it's rare enough to be todo)
+>   this.pathManager.path (target.id).within (target.range).forEach (p => {
+>     if (this.point.equals (p))
+>       return;
 
-    this.plan.push ({
-      actionType: ActionType.MOVE,
-      cost: 1,
-      data: p,
-    });
-  });
-  ...
-}
-...
-// target_ is a FVTT Token object
-isTargetReachable (target_, attackRange_)
-{
-  return this.pathManager.path (target_.id).terminalDistanceToDest <= attackRange_;
-}
-...
-}`
+>     this.plan.push ({
+>       actionType: ActionType.MOVE,
+>       cost: 1,
+>       data: p,
+>     });
+>   });
+>   ...
+> }
+> ...
+> // target_ is a FVTT Token object
+> isTargetReachable (target_, attackRange_)
+> {
+>   return this.pathManager.path (target_.id).terminalDistanceToDest <= attackRange_;
+> }
+> ...
+> }
