@@ -13,7 +13,8 @@ This module is a work in progress, but I have tested it extensively. If you find
 Example:
 I am currently using this path planner in a combat automation module I am developing. Here are some code snippets on how it is achieved.
 
-```export class Mook
+```
+export class Mook
 {
 constructor (token_)
 {
@@ -55,4 +56,5 @@ isTargetReachable (target_, attackRange_)
   return this.pathManager.path (target_.id).terminalDistanceToDest <= attackRange_;
 }
 ...
-}```
+}
+```
