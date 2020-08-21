@@ -15,6 +15,33 @@
 <p>This module supports tokens with dimension > 1.</p>
 
 ## Example
+A 2x2 token of width and height 100 px is on the canvas. The grid size is 50 px. Its top-left corner is located at (600, 800). To find between it and the mouse cursor (1200, 1800), you could do something like:
+
+```
+const token = canvas.tokens.get (id);
+const path = await PathManager.pathToPoint (getPointFromToken (token), getPoint (1200, 1800), getTokenWidth (token), getTokenHeight (token));
+```
+
+If you're looking for a path to a region, you can find that with:
+
+```
+const token = canvas.tokens.get (id);
+// Top left corner of a tile. You may need to do some handling to snap the mouse corner to the correct corner.
+const mouse = canvas.app.renderer.plugins.interaction.mouse;
+const local = mouse.getLocalPosition(canvas.app.stage);
+const regionOrigin = getPoint (local.x, local.y);
+const regionWidth = 1;
+const regionHeight = 5;
+const maxDist = 10; // Could be Infinity
+const path = await PathManager.pathFromData ({
+  "originSet": getPointSetFromToken (token),
+  "destSet": getPointSetFromCoord (regionOrigin.x, regionOrigin.y, regionWidth, regionHeight),
+  "token": token,
+  "movement": maxDist
+});
+console.log (path.path);
+```
+
 I am currently using this path planner in a combat automation module I am developing. Here are some code snippets on how it is achieved.
 
 ```
