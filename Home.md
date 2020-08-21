@@ -51,7 +51,7 @@ export class Mook
 constructor (token_)
 {
   ...
-  this._pathManager = new PathManager ()
+  this._pathManager = new PathManager (token_)
 }
 
 async sense ()
@@ -59,7 +59,7 @@ async sense ()
   this.pathManager.clear ();
   ...
   for (let target of this.visibleTargets)
-    this.pathManager.addToken (this.token, target, this.movement);
+    this.pathManager.addToken (target, this.movement);
 }
 
 planTurn ()
