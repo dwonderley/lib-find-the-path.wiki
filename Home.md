@@ -41,6 +41,7 @@ const path = await PathManager.pathFromData ({
 });
 console.log (path.path);
 ```
+Either of these will return a collision-free path from start to end, if it exists. If a path does not exist, it will still return a path. The "valid" flag indicates whether a path was found.
 
 I am currently using this path planner in a combat automation module I am developing. Here are some code snippets on how it is achieved.
 
