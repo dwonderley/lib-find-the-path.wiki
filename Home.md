@@ -1,65 +1,120 @@
-## Summary
-<p>This module provides a library that performs system-agnostic path planning calculations for two-dimensional, square grids. Hex support may be implemented in the future if there is demand for it.</p>
+# Examples
+## Macro usage
+```
+// We are going to find a path between the currently selected token
+// and all other tokens on the canvas. Then, we are going to find
+// the closest token and move next to it, avoiding collisions.
 
-<p>This module is a work in progress, but I have tested it extensively. If you find bugs or have questions, comments, or requests, please don't hesitate to leave me a comment here or on the FVTT discord.</p>
+// Some functions are asynchornous, so this code needs to be wrapped
+// in a (async () => { ... }) (); block
+(async () => {
 
-## Functionality
-<p>A Point class that is agnostic to grid size. The Point class provides ways to calculate distances, rotations, and neighbors. It has constructors for the FVTT Token class, pixel coordinates, or Point coordinates. It can also return a set of contiguous Points if a token has width/height > 1.</p>
+const self = token;
 
-<p>A PathManager class that provides two ways of calculating paths. First, there are the two static methods: one that finds a path between two Points and one that finds paths from a block of configuration data. However, it also provides a way of finding paths between tokens. The addToken method finds and stores the path between two tokens, origin and target.</p>
+// The PathManager and PointFactory are located at:
+// game.FindThePath.X.PathManager
+// game.FindThePath.X.PointFactory
+// where X is either Manhattan or Chebyshev, depending on if the system allows diagonal movement (Chebyshev) or not (Manhattan)
+// You can also use Euclidean which defaults to Manhattan for finding neighbors
+const pm = game.FindThePath.Manhattan.PathManager;
+// Don't put a path in the global manager that you don't mind being cleared
+pm.clearAll ();
+const pf = game.FindThePath.Manhattan.PointFactory;
 
-<p>A Path class that uses A* to find the optimal path. Path also provides convenient methods to help make use of the data.</p>
+for (let t of canvas.tokens.placeables)
+{
+  if (t.id === self.id)
+    continue;
 
-<p>Line of sight and collision detection. The A* algorithm is implemented such that tokens will not move through walls or on top of other tokens.</p>
+  // 6 is, in this case, the number of tiles to search before giving up
+  await pm.addToken (self, t, 6);
+}
 
-<p>This module supports tokens with dimension > 1.</p>
+let min = Infinity;
+let path = {};
 
-## Example
+pm.paths (self.id).forEach ((v, k) => {
+  if (v.valid && v.cost < min)
+  {
+    min = v.cost;
+    path = v;
+  }
+});
+
+// The final node in the path is on top of the token, so we want all
+// points up to 1 unit away
+for (let point of path.within (1))
+{
+  // Note: FVTT expects token updates with pixel units
+  await self.update ({ x: point.px, y: point.py }).catch (err => {
+    ui.notifications.warn (err);
+  });
+
+  // Tokens with size == 1 can use use:
+  // await canvas.animatePan ({ x: point.cpx, y: point.cpy });
+  // Otherwise, we can use the point factory to find the center
+  // Although, since we are using pixel coordinates here, self.center should work too, but that wouldn't be instructive :)
+  const center = pf.centerFromToken (self);
+  await canvas.animatePan ({ x: center.px, y: center.py });
+  // Stall the movement a little bit to make it easy to follow
+  await new Promise (resolve => setTimeout (resolve, 250));
+}
+
+}) ();
+```
+## Module usage
 A 2x2 token of width and height 100 px is on the canvas. The grid size is 50 px. Its top-left corner is located at (600, 800). To find between it and the mouse cursor (1200, 1800), you could do something like:
 
 ```
 const token = canvas.tokens.get (id);
-const path = await PathManager.pathToPoint (getPointFromToken (token), getPoint (1200, 1800), getTokenWidth (token), getTokenHeight (token));
+const pf = game.FindThePath.Manhattan.PointFactory;
+const movementRange = Infinity;
+const path = await PathManager.pathToPoint (pf.fromToken (token), pf.fromPixel (1200, 1800), movementRange);
 ```
 
 If you're looking for a path to a region, you can find that with:
 
 ```
 const token = canvas.tokens.get (id);
+const pf = new PathFactory (MinkowskiParameter.Euclidean);
 // Top left corner of a tile. You may need to do some handling to snap the mouse corner to the correct corner.
 const mouse = canvas.app.renderer.plugins.interaction.mouse;
 const local = mouse.getLocalPosition(canvas.app.stage);
-const regionOrigin = getPoint (local.x, local.y);
+const regionOrigin = pf.fromPixel(local.x, local.y);
 const regionWidth = 1;
 const regionHeight = 5;
-const maxDist = 10; // Could be Infinity
+const movementRange = 10;
 const path = await PathManager.pathFromData ({
-  "originSet": getPointSetFromToken (token),
-  "destSet": getPointSetFromCoord (regionOrigin.x, regionOrigin.y, regionWidth, regionHeight),
+  "origin": pf.fromToken (token),
+  "dest": pf.fromPixel (regionOrigin.x, regionOrigin.y, regionWidth, regionHeight),
   "token": token,
   "movement": maxDist
 });
 console.log (path.path);
 ```
-Either of these will return a collision-free path from start to end, if it exists. If a path does not exist, it will still return a path. The "valid" flag indicates whether a path was found.
+Either of these will return a collision-free path from start to end, if it exists. If a path does not exist, it will still return a path. The "path.valid" flag indicates whether a path was found.
 
 I am currently using this path planner in a combat automation module I am developing. Here are some code snippets on how it is achieved.
 
 ```
+import { PathManager, isTraversable } from "/modules/lib-find-the-path/scripts/pathManager.js";
+import { PointFactory, Neighbors, AngleTypes } from "/modules/lib-find-the-path/scripts/point.js";
+
 export class Mook
 {
-constructor (token_)
+constructor (token_, metric_)
 {
   ...
-  this._pathManager = new PathManager (token_)
+  this._pointFactory = new PointFactory (metric_);
+  this._pathManager = new PathManager (metric_);
 }
 
 async sense ()
 {
-  this.pathManager.clear ();
+  this.pathManager.clear (this.token.id);
   ...
   for (let target of this.visibleTargets)
-    this.pathManager.addToken (target, this.movement);
+    await this.pathManager.addToken (this.token, target, this.movementRange);
 }
 
 planTurn ()
@@ -74,7 +129,7 @@ planTurn ()
   // the token and nearest point along the path that is target.range distance away,
   // and moves tile-by-tile along the path.
   // (It will need to handle line of sight eventually, but it's rare enough to be todo)
-  this.pathManager.path (target.id).within (target.range).forEach (p => {
+  this.pathManager.path (this.token.id, target.id).within (target.range).forEach (p => {
     if (this.point.equals (p))
       return;
 
@@ -107,7 +162,7 @@ get viableTargets ()
 // target_ is a FVTT Token object
 isTargetReachable (target_, attackRange_)
 {
-  return this.pathManager.path (target_.id).terminalDistanceToDest <= attackRange_;
+  return this.pathManager.path (this.token.id, target_.id).terminalDistanceToDest <= attackRange_;
 }
 ...
 }
