@@ -1,5 +1,6 @@
 # Examples
 ## Macro usage
+https://imgur.com/a/lSaMERN
 ```
 // We are going to find a path between the currently selected token
 // and all other tokens on the canvas. Then, we are going to find
@@ -26,7 +27,7 @@ for (let t of canvas.tokens.placeables)
   if (t.id === self.id)
     continue;
 
-  // 6 is, in this case, the number of tiles to search before giving up
+  // 6 is, in this case, the maximum number of moves the token can make
   await pm.addToken (self, t, 6);
 }
 
