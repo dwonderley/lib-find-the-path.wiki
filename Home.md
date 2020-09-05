@@ -77,7 +77,7 @@ If you're looking for a path to a region, you can find that with:
 
 ```
 const token = canvas.tokens.get (id);
-const pf = new PathFactory (MinkowskiParameter.Euclidean);
+const pf = new PointFactory(MinkowskiParameter.Euclidean);
 // Top left corner of a tile. You may need to do some handling to snap the mouse corner to the correct corner.
 const mouse = canvas.app.renderer.plugins.interaction.mouse;
 const local = mouse.getLocalPosition(canvas.app.stage);
@@ -88,7 +88,7 @@ const movementRange = 10;
 const path = await PathManager.pathFromData ({
   "origin": pf.fromToken (token),
   "dest": pf.fromPixel (regionOrigin.x, regionOrigin.y, regionWidth, regionHeight),
-  "token": token,
+  "token": token, // Gets the width and height of the token that is being moved
   "movement": maxDist
 });
 console.log (path.path);
