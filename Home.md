@@ -98,7 +98,7 @@ Either of these will return a collision-free path from start to end, if it exist
 I am currently using this path planner in a combat automation module I am developing. Here are some code snippets on how it is achieved.
 
 ```
-import { PathManager, isTraversable } from "/modules/lib-find-the-path/scripts/pathManager.js";
+import { PathManager } from "/modules/lib-find-the-path/scripts/pathManager.js";
 import { PointFactory, Neighbors, AngleTypes } from "/modules/lib-find-the-path/scripts/point.js";
 
 export class Mook
